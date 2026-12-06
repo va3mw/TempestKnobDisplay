@@ -103,4 +103,4 @@ passes the broadcasts through. It also needs its own `secrets.h`, made from
 ## License
 
 MIT, see [LICENSE](LICENSE). The third-party files keep their own licenses, which are
-listed in LICENSE.
+listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -119,6 +119,10 @@
   <li>The display must be on the <strong>same network as the hub</strong>. A guest network or an IoT VLAN won't work.</li>
   <li>It needs <strong>2.4 GHz Wi-Fi</strong>. The ESP32 chip has no 5 GHz radio.</li>
 </ul>
+<div class="note"><strong>Mesh Wi-Fi caveat:</strong> on some home mesh Wi-Fi systems, the display may never show any weather.
+  Some mesh systems don't pass network broadcasts on to every device, so the hub's messages never reach the display.
+  This is usually a simple setting in the mesh system's app. Look for <em>multicast/broadcast forwarding</em>,
+  <em>IGMP snooping</em>, <em>client isolation</em> or <em>IoT / smart-home device</em> options, and make sure broadcasts reach all devices.</div>
 
 <h2 id="build">Build one: step by step</h2>
 <p class="muted">Allow about an hour the first time, most of it waiting for installs and the first compile. You don't need any programming experience.</p>
@@ -169,7 +173,7 @@
   <tr><th>Problem</th><th>Fix</th></tr>
   <tr><td>No port appears</td><td>Try another USB-C cable. It has to carry data.</td></tr>
   <tr><td>Stuck on "Connecting to Wi-Fi"</td><td>Check <code>secrets.h</code>, and make sure the network is 2.4 GHz.</td></tr>
-  <tr><td>"Waiting for Tempest hub" forever</td><td>Put the display on the same network as the hub, and turn off client or AP isolation on the router.</td></tr>
+  <tr><td>"Waiting for Tempest hub" forever</td><td>Put the display on the same network as the hub, and turn off client or AP isolation on the router. On mesh Wi-Fi, turn on broadcast/multicast forwarding to all devices.</td></tr>
   <tr><td>Screen stays black</td><td>Set PSRAM to OPI PSRAM and USB CDC On Boot to Enabled, then upload again.</td></tr>
   <tr><td>Knob goes the wrong way</td><td>Set <code>KNOB_REVERSED</code> to <code>true</code> in <code>config.h</code>.</td></tr>
 </table>

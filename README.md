@@ -48,6 +48,13 @@ Two things follow from this:
   networks, so a guest network or an IoT VLAN, for example, won't work.
 - The display needs **2.4 GHz Wi-Fi**. The ESP32 chip has no 5 GHz radio.
 
+> **Mesh Wi-Fi caveat:** On some home **mesh Wi-Fi** systems, the display may never show any
+> weather. Some mesh systems don't pass network broadcasts on to every device, or only pass them
+> between some of their access points, so the hub's messages never reach the display. This is
+> usually a simple setting in the mesh system's app. Look for options such as *multicast/broadcast
+> forwarding*, *IGMP snooping*, *client isolation* or *IoT / smart-home device* settings, and make
+> sure broadcasts are sent to all devices.
+
 ---
 
 ## Step-by-step: build one
@@ -162,7 +169,7 @@ OBS  22.4 C  RH 48%  1013.2 hPa  wind SW 13.0 km/h gust 21.6  UV 3.0 ...
 | No COM port appears | Try a different USB-C cable (it must carry data, not just charge). |
 | Upload keeps failing | Hold **BOOT**, tap **RST**, release BOOT, then upload. |
 | Screen stays on "Connecting to Wi-Fi" | Check the name and password in `secrets.h`, and make sure the network is 2.4 GHz. |
-| Says "Waiting for Tempest hub" forever | The display isn't hearing the broadcasts. Make sure it's on the same network as the hub (not a guest or IoT network), and turn off "client isolation" or "AP isolation" on your router if it's on. |
+| Says "Waiting for Tempest hub" forever | The display isn't hearing the broadcasts. Make sure it's on the same network as the hub (not a guest or IoT network), and turn off "client isolation" or "AP isolation" on your router if it's on. On a **mesh Wi-Fi** system, turn on broadcast/multicast forwarding to all devices (see the [mesh caveat](#how-it-works)). |
 | Screen stays black | Check that **PSRAM** is set to **OPI PSRAM** and **USB CDC On Boot** to **Enabled**, then upload again. |
 | Pressure differs from the app | Set `STATION_ELEVATION_M` in `config.h`. |
 | Knob goes the wrong way | Set `KNOB_REVERSED` to `true`. |

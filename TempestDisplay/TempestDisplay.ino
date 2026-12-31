@@ -6,6 +6,8 @@
 //   2. rain, lightning, UV and sunlight
 //   3. pressure trend and station health
 //
+// Units are chosen per reading on the web page: http://tempestknob.local
+//
 // Settings: config.h    Wi-Fi name and password: secrets.h
 //
 // Display driver (Display_ST77916.*, Canvas16.h, esp_lcd_st77916.*) comes from
@@ -20,6 +22,8 @@
 #include "secrets.h"
 #include "Weather.h"
 #include "UI.h"
+#include "Units.h"
+#include "WebUI.h"
 
 // Rotary encoder (no push button on this board)
 #define PIN_ENC_A 8
@@ -58,6 +62,7 @@ void setup() {
 
   setenv("TZ", TIME_ZONE, 1);
   tzset();
+  unitsLoad();
 
   if (!uiInit()) {
     Serial.println("Display init failed (PSRAM enabled? Tools > PSRAM > OPI PSRAM)");
@@ -81,6 +86,7 @@ void loop() {
     Serial.printf("Wi-Fi connected, IP %s\n", WiFi.localIP().toString().c_str());
     udp.stop();
     udp.begin(TEMPEST_PORT);
+    webStart();
     dirty = true;
   } else if (!connected && wasConnected) {
     Serial.println("Wi-Fi lost");
@@ -102,6 +108,12 @@ void loop() {
       packet[n] = 0;
       if (weatherHandlePacket(packet, n)) dirty = true;
     }
+  }
+
+  // ---- Settings web page ----
+  if (connected && webHandle()) {
+    dirty = true;
+    lastDraw = 0;                 // show the new units immediately
   }
 
   // ---- Knob ----

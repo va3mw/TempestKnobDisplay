@@ -14,7 +14,8 @@ It reads the weather straight from your Tempest hub over your home Wi-Fi, so it 
 | 2. Rain and lightning | rain today and current rate, last lightning strike (distance and time), strikes in the last 3 h, UV, solar radiation |
 | 3. Pressure and station | sea-level pressure and its 3-hour trend, sensor battery, time since the last reading, hub Wi-Fi signal, the display's IP address |
 
-Units are metric (°C, km/h, hPa, mm).
+Each reading can be shown in metric or British/imperial units, in any mix you like. You choose them on
+the display's own [settings web page](#choose-your-units).
 
 ---
 
@@ -22,6 +23,7 @@ Units are metric (°C, km/h, hPa, mm).
 
 - [How it works](#how-it-works)
 - [Step-by-step: build one](#step-by-step-build-one)
+- [Choose your units](#choose-your-units)
 - [Troubleshooting](#troubleshooting)
 - [Build your own version with Claude Code (different hardware)](#build-your-own-version-with-claude-code-different-hardware)
 - [Credits and license](#credits)
@@ -161,6 +163,30 @@ OBS  22.4 C  RH 48%  1013.2 hPa  wind SW 13.0 km/h gust 21.6  UV 3.0 ...
 
 ---
 
+## Choose your units
+
+The display has its own settings page. On a phone or computer on the same network, open:
+
+- **http://tempestknob.local**, or
+- the `http://…` address shown at the bottom of screen 3, if the first one doesn't open
+
+Pick a unit for each reading and press **Save**. The screen changes straight away, and your choices
+are kept when the power goes off. Every reading is separate, so you can have °C with mph and inches of rain, for example.
+The **Metric**, **British / US (imperial)** and **UK mix** buttons fill in a full set to start from.
+
+| Reading | Units |
+|---|---|
+| Temperature, feels like, dew point | °C, °F |
+| Wind speed, wind gust | km/h, mph, m/s, knots |
+| Pressure, pressure trend | hPa, mb, inHg, mmHg, kPa |
+| Rain today | mm, inches, cm |
+| Rain rate | mm/h, inches/hour, cm/h |
+| Lightning distance | km, miles, nautical miles |
+
+A new display starts in metric. The page has no password, so anyone on your network can change the units.
+
+---
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -171,6 +197,7 @@ OBS  22.4 C  RH 48%  1013.2 hPa  wind SW 13.0 km/h gust 21.6  UV 3.0 ...
 | Screen stays on "Connecting to Wi-Fi" | Check the name and password in `secrets.h`, and make sure the network is 2.4 GHz. |
 | Says "Waiting for Tempest hub" forever | The display isn't hearing the broadcasts. Make sure it's on the same network as the hub (not a guest or IoT network), and turn off "client isolation" or "AP isolation" on your router if it's on. On a **mesh Wi-Fi** system, turn on broadcast/multicast forwarding to all devices (see the [mesh caveat](#how-it-works)). |
 | Screen stays black | Check that **PSRAM** is set to **OPI PSRAM** and **USB CDC On Boot** to **Enabled**, then upload again. |
+| `tempestknob.local` doesn't open | Use the `http://…` address at the bottom of screen 3. Some phones and networks don't support `.local` names. |
 | Pressure differs from the app | Set `STATION_ELEVATION_M` in `config.h`. |
 | Knob goes the wrong way | Set `KNOB_REVERSED` to `true`. |
 
@@ -196,6 +223,8 @@ The project is split so that most of it doesn't depend on the hardware:
 | File | Depends on hardware? | What it does |
 |---|---|---|
 | `Weather.cpp` / `Weather.h` | **No:** reuse as-is | Parses Tempest packets and works out feels-like, dew point, sea-level pressure, rain today, pressure trend and lightning count |
+| `Units.cpp` / `Units.h` | **No:** reuse as-is | Unit choices for each reading, and the conversions |
+| `WebUI.cpp` / `WebUI.h` / `WebPage.h` | **No:** reuse as-is | The settings web page |
 | `TempestTest/` | **No:** works on any ESP32 | Serial-only listener for testing your network |
 | `config.h` | Mostly no | Your location settings |
 | `UI.cpp` | Partly | Screen layouts. Drawing calls are standard Arduino_GFX, but positions assume a 360×360 round screen. |
@@ -231,12 +260,12 @@ The project is split so that most of it doesn't depend on the hardware:
    > project to my board: keep `Weather.cpp` as it is, replace the display driver files with
    > one that works for my screen, and redesign the three screens in `UI.cpp` to fit
    > my screen size. My board has **[buttons / touch / a knob]**; use that to switch screens.
-   > Use Celsius and km/h. Compile it with arduino-cli to check it builds.
+   > Compile it with arduino-cli to check it builds.
 
 6. **Upload, look and describe what you see.** If the picture is upside down, mirrored,
    has the wrong colours or is shifted, say so (a photo helps). These are usually one-line
    fixes in the display set-up.
-7. **Change it to suit you.** For example: "show Fahrenheit and mph", "add a big clock screen",
+7. **Change it to suit you.** For example: "add a big clock screen",
    "dim the screen at night", "add a screen with today's high and low".
 
 ### Tips

@@ -92,19 +92,19 @@
     <text x="180" y="98" text-anchor="middle" fill="#9FE1CB" font-size="21" font-weight="700" font-family="system-ui">SW 13 km/h</text>
     <text x="180" y="121" text-anchor="middle" fill="#1D9E75" font-size="16" font-family="system-ui">gust 22 km/h</text>
     <text x="180" y="200" text-anchor="middle" fill="#F1EFE8" font-size="70" font-weight="700" font-family="system-ui">22.4°</text>
-    <text x="180" y="226" text-anchor="middle" fill="#888780" font-size="16" font-family="system-ui">feels 23   dew 11</text>
+    <text x="180" y="226" text-anchor="middle" fill="#888780" font-size="16" font-family="system-ui">feels 23 C   dew 11 C</text>
     <line x1="95" y1="240" x2="265" y2="240" stroke="#444441"/>
     <text x="108" y="268" text-anchor="middle" fill="#85B7EB" font-size="21" font-weight="700" font-family="system-ui">48%</text>
     <text x="180" y="268" text-anchor="middle" fill="#FAC775" font-size="21" font-weight="700" font-family="system-ui">1013</text>
     <text x="252" y="268" text-anchor="middle" fill="#85B7EB" font-size="21" font-weight="700" font-family="system-ui">0.0</text>
     <text x="108" y="287" text-anchor="middle" fill="#888780" font-size="15" font-family="system-ui">humid</text>
     <text x="180" y="287" text-anchor="middle" fill="#888780" font-size="15" font-family="system-ui">hPa</text>
-    <text x="252" y="287" text-anchor="middle" fill="#888780" font-size="15" font-family="system-ui">rain</text>
+    <text x="252" y="287" text-anchor="middle" fill="#888780" font-size="15" font-family="system-ui">rain mm</text>
   </svg>
 </section>
 
 <h2>Three screens, one knob</h2>
-<p class="muted">Turn the knob to switch screens. Units are metric (°C, km/h, hPa, mm).</p>
+<p class="muted">Turn the knob to switch screens. Show each reading in metric or British/imperial units, in <a href="#units">any mix you like</a>.</p>
 <div class="cards">
   <div class="card"><h3>Wind and temperature</h3><p>Compass ring with live wind direction every 3 seconds, wind speed and gust, temperature, feels-like, dew point, humidity, pressure and rain today.</p></div>
   <div class="card"><h3>Rain and lightning</h3><p>Rain today and current rate, the last lightning strike's distance and time, strikes in the last 3 hours, UV and solar radiation.</p></div>
@@ -168,6 +168,22 @@
 <div class="note"><strong>The board has two chips that share one USB-C port.</strong> Which chip you reach depends on which way up
   the plug goes in. If the upload says <code>This chip is ESP32, not ESP32-S3</code>, flip the USB-C plug over, choose the new port and upload again.</div>
 
+<h2 id="units">Choose your units</h2>
+<p>The display has its own settings page. On a phone or computer on the same network, open <code>http://tempestknob.local</code>,
+  or the address shown at the bottom of screen 3. Pick a unit for each reading and press <strong>Save</strong>. The screen changes
+  straight away, and your choices are kept when the power goes off.</p>
+<p>Every reading is separate, so you can have °C with mph and inches of rain, for example. Buttons for metric, British / US (imperial) and a UK mix
+  fill in a full set to start from.</p>
+<table>
+  <tr><th>Reading</th><th>Units</th></tr>
+  <tr><td>Temperature, feels like, dew point</td><td>°C, °F</td></tr>
+  <tr><td>Wind speed, wind gust</td><td>km/h, mph, m/s, knots</td></tr>
+  <tr><td>Pressure, pressure trend</td><td>hPa, mb, inHg, mmHg, kPa</td></tr>
+  <tr><td>Rain today</td><td>mm, inches, cm</td></tr>
+  <tr><td>Rain rate</td><td>mm/h, inches/hour, cm/h</td></tr>
+  <tr><td>Lightning distance</td><td>km, miles, nautical miles</td></tr>
+</table>
+
 <h3>If something's not right</h3>
 <table>
   <tr><th>Problem</th><th>Fix</th></tr>
@@ -175,6 +191,7 @@
   <tr><td>Stuck on "Connecting to Wi-Fi"</td><td>Check <code>secrets.h</code>, and make sure the network is 2.4 GHz.</td></tr>
   <tr><td>"Waiting for Tempest hub" forever</td><td>Put the display on the same network as the hub, and turn off client or AP isolation on the router. On mesh Wi-Fi, turn on broadcast/multicast forwarding to all devices.</td></tr>
   <tr><td>Screen stays black</td><td>Set PSRAM to OPI PSRAM and USB CDC On Boot to Enabled, then upload again.</td></tr>
+  <tr><td><code>tempestknob.local</code> doesn't open</td><td>Use the address at the bottom of screen 3. Some phones and networks don't support <code>.local</code> names.</td></tr>
   <tr><td>Knob goes the wrong way</td><td>Set <code>KNOB_REVERSED</code> to <code>true</code> in <code>config.h</code>.</td></tr>
 </table>
 
@@ -187,6 +204,7 @@
 <table>
   <tr><th>Part</th><th>On other hardware</th></tr>
   <tr><td><code>Weather.cpp</code> — reads Tempest messages, works out feels-like, dew point, pressure trend, rain today and lightning</td><td>Reuse as-is</td></tr>
+  <tr><td><code>Units.*</code>, <code>WebUI.*</code>, <code>WebPage.h</code> — unit choices and the settings web page</td><td>Reuse as-is</td></tr>
   <tr><td><code>TempestTest/</code> — serial-only network test</td><td>Works on any ESP32</td></tr>
   <tr><td><code>UI.cpp</code> — screen layouts</td><td>Re-lay out for your screen size</td></tr>
   <tr><td><code>Display_ST77916.*</code>, <code>Canvas16.h</code>, <code>esp_lcd_st77916.*</code> — screen driver</td><td>Replace for your screen</td></tr>
@@ -219,7 +237,7 @@ cd TempestKnobDisplay</code></pre></li>
   <li><strong>Upload it and describe what you see</strong>
     If the picture is upside down, mirrored or the colours are wrong, say so (a photo helps). These are usually one-line fixes.</li>
   <li><strong>Make it yours</strong>
-    For example: "Fahrenheit and mph", "add a big clock screen", "dim the screen at night", "show today's high and low".</li>
+    For example: "add a big clock screen", "dim the screen at night", "show today's high and low".</li>
 </ol>
 <p class="muted">Tips: name the exact board model; ask Claude to look for open-source projects for your board on GitHub, since a working example is
   the fastest way to get the screen start-up right; and if you publish your version, make sure <code>secrets.h</code> isn't included.</p>

@@ -1,6 +1,7 @@
 #include "UI.h"
 #include "config.h"
 #include "Weather.h"
+#include "Units.h"
 #include <Arduino_GFX_Library.h>
 #include "Display_ST77916.h"
 #include "Canvas16.h"
@@ -60,15 +61,17 @@ static void ring(int x, int y, int r, int thick, uint16_t col) {
   for (int i = 0; i < thick; i++) gfx->drawCircle(x, y, r - i, col);
 }
 
-// Number followed by a degree ring, centred on cx. capH = font cap height.
-static void tempC(float v, int cx, int baseline, const GFXfont* f, int size, int capH, uint16_t col) {
-  char buf[16];
-  snprintf(buf, sizeof(buf), "%.1f", v);
+// Number followed by a degree ring with the unit letter (C or F) under it,
+// centred on cx. capH = font cap height.
+static void drawTemp(const char* buf, int cx, int baseline, const GFXfont* f, int size, int capH, uint16_t col) {
+  const char* unit = unitOf(RD_TEMP).label;
   int r = max(3, capH / 9), gap = r + 2;
-  int w = textWidth(buf, f, size) + gap + 2 * r;
+  int w = textWidth(buf, f, size) + gap + max(2 * r, textWidth(unit, &FreeSansBold12pt7b));
   int x = cx - w / 2;
   text(buf, x, baseline, f, col, size);
-  ring(x + w - r, baseline - capH + r, r, max(2, r / 2), col);
+  int ux = x + textWidth(buf, f, size) + gap;
+  ring(ux + r, baseline - capH + r, r, max(2, r / 2), col);
+  text(unit, ux, baseline, &FreeSansBold12pt7b, MUTED);
 }
 
 static void hline(int y, int halfW, uint16_t col) {
@@ -130,7 +133,7 @@ static void drawMain(const UiStatus& st) {
     gfx->fillTriangle(tx, ty, lx, ly, rx, ry, WIND);
   }
 
-  char buf[48];
+  char buf[48], val[24], val2[24];
   // Wind text
   if (!st.wifiOk) {
     textC("No Wi-Fi", CX, 98, &FreeSansBold12pt7b, WARN);
@@ -139,20 +142,26 @@ static void drawMain(const UiStatus& st) {
     textC("Tempest hub", CX, 120, &FreeSans9pt7b, MUTED);
   } else {
     if (wx.windNowKmh < 1.0f) snprintf(buf, sizeof(buf), "Calm");
-    else snprintf(buf, sizeof(buf), "%s %.0f km/h", compassPoint(wx.windDirNow), wx.windNowKmh);
+    else {
+      fmtWithUnit(val, sizeof(val), RD_WIND, wx.windNowKmh, false);
+      snprintf(buf, sizeof(buf), "%s %s", compassPoint(wx.windDirNow), val);
+    }
     textC(buf, CX, 98, &FreeSansBold12pt7b, WIND_TEXT);
     if (wx.haveObs) {
-      snprintf(buf, sizeof(buf), "gust %.0f km/h", wx.windGustKmh);
+      fmtWithUnit(val, sizeof(val), RD_GUST, wx.windGustKmh, false);
+      snprintf(buf, sizeof(buf), "gust %s", val);
       textC(buf, CX, 121, &FreeSans9pt7b, WIND_DIM);
     }
   }
 
   // Temperature (big)
   if (wx.haveObs) {
-    char t[16]; snprintf(t, sizeof(t), "%.1f", wx.tempC);
+    char t[16]; fmtValue(t, sizeof(t), RD_TEMP, wx.tempC, true);
     int size = (textWidth(t, &FreeSansBold24pt7b, 2) <= 200) ? 2 : 1;
-    tempC(wx.tempC, CX, size == 2 ? 200 : 188, &FreeSansBold24pt7b, size, 34 * size, obsFresh() ? TEXT : MUTED);
-    snprintf(buf, sizeof(buf), "feels %.0f   dew %.0f", wx.feelsC, wx.dewC);
+    drawTemp(t, CX, size == 2 ? 200 : 188, &FreeSansBold24pt7b, size, 34 * size, obsFresh() ? TEXT : MUTED);
+    fmtWithUnit(val, sizeof(val), RD_FEELS, wx.feelsC, false);
+    fmtWithUnit(val2, sizeof(val2), RD_DEW, wx.dewC, false);
+    snprintf(buf, sizeof(buf), "feels %s   dew %s", val, val2);
     textC(obsFresh() ? buf : "reading is old", CX, 226, &FreeSans9pt7b, obsFresh() ? MUTED : WARN);
   } else {
     textC("--", CX, 196, &FreeSansBold24pt7b, MUTED, 2);
@@ -165,17 +174,19 @@ static void drawMain(const UiStatus& st) {
   if (wx.haveObs) {
     snprintf(buf, sizeof(buf), "%.0f%%", wx.rh);
     textC(buf, CX - 72, y1, &FreeSansBold12pt7b, HUMID);
-    snprintf(buf, sizeof(buf), "%.0f", wx.seaLevelHpa);
+    fmtValue(buf, sizeof(buf), RD_PRESSURE, wx.seaLevelHpa, false);
     textC(buf, CX, y1, &FreeSansBold12pt7b, PRESS);
-    snprintf(buf, sizeof(buf), "%.1f", wx.rainTodayMm);
+    fmtValue(buf, sizeof(buf), RD_RAIN, wx.rainTodayMm, false);
     textC(buf, CX + 72, y1, &FreeSansBold12pt7b, RAIN);
   }
   textC("humid", CX - 72, y2, &FreeSans9pt7b, MUTED);
-  textC("hPa", CX, y2, &FreeSans9pt7b, MUTED);
-  textC("rain", CX + 72, y2, &FreeSans9pt7b, MUTED);
-  // pressure trend arrow
+  textC(unitOf(RD_PRESSURE).label, CX, y2, &FreeSans9pt7b, MUTED);
+  snprintf(buf, sizeof(buf), "rain %s", unitOf(RD_RAIN).label);
+  textC(buf, CX + 72, y2, &FreeSans9pt7b, MUTED);
+  // pressure trend arrow, beside the value
   if (!isnan(wx.pressTrend3h) && fabsf(wx.pressTrend3h) >= 0.5f) {
-    int ax = CX + 22, ay = y2 - 6;
+    fmtValue(buf, sizeof(buf), RD_PRESSURE, wx.seaLevelHpa, false);
+    int ax = CX + textWidth(buf, &FreeSansBold12pt7b) / 2 + 7, ay = y1 - 8;
     if (wx.pressTrend3h > 0) gfx->fillTriangle(ax, ay - 5, ax - 5, ay + 4, ax + 5, ay + 4, PRESS);
     else                     gfx->fillTriangle(ax, ay + 4, ax - 5, ay - 5, ax + 5, ay - 5, PRESS);
   }
@@ -185,12 +196,13 @@ static void drawMain(const UiStatus& st) {
 static void drawRain(const UiStatus& st) {
   ring(CX, CY, 173, 1, DIM);
   textC("rain and lightning", CX, 66, &FreeSans9pt7b, MUTED);
-  char buf[48];
+  char buf[48], val[24];
 
   textC("rain today", CX, 98, &FreeSans9pt7b, MUTED);
-  snprintf(buf, sizeof(buf), "%.1f mm", wx.rainTodayMm);
+  fmtWithUnit(buf, sizeof(buf), RD_RAIN, wx.rainTodayMm, true);
   textC(wx.haveObs ? buf : "--", CX, 142, &FreeSansBold24pt7b, RAIN);
-  snprintf(buf, sizeof(buf), "now %.1f mm/h", wx.rainLastMinMm * 60.0f);
+  fmtWithUnit(val, sizeof(val), RD_RAINRATE, wx.rainLastMinMm * 60.0f, true);
+  snprintf(buf, sizeof(buf), "now %s", val);
   textC(buf, CX, 168, &FreeSans9pt7b, MUTED);
 
   hline(186, 110, DIM);
@@ -199,7 +211,8 @@ static void drawRain(const UiStatus& st) {
     textC("no lightning seen", CX, 220, &FreeSans9pt7b, MUTED);
     textC("since power-on", CX, 241, &FreeSans9pt7b, MUTED);
   } else {
-    snprintf(buf, sizeof(buf), "strike %.0f km", wx.lastStrikeKm);
+    fmtWithUnit(val, sizeof(val), RD_STRIKE, wx.lastStrikeKm, true);
+    snprintf(buf, sizeof(buf), "strike %s", val);
     textC(buf, CX, 218, &FreeSansBold12pt7b, BOLT);
     char age[24];
     uint32_t now = (uint32_t)time(nullptr);
@@ -221,18 +234,21 @@ static void drawRain(const UiStatus& st) {
 static void drawStation(const UiStatus& st) {
   ring(CX, CY, 173, 1, DIM);
   textC("pressure and station", CX, 66, &FreeSans9pt7b, MUTED);
-  char buf[48];
+  char buf[48], val[24];
 
-  snprintf(buf, sizeof(buf), "%.1f", wx.seaLevelHpa);
+  fmtValue(buf, sizeof(buf), RD_PRESSURE, wx.seaLevelHpa, true);
   textC(wx.haveObs ? buf : "--", CX, 122, &FreeSansBold24pt7b, PRESS);
-  textC(STATION_ELEVATION_M > 0 ? "hPa, sea level" : "hPa, at station", CX, 146, &FreeSans9pt7b, MUTED);
+  snprintf(buf, sizeof(buf), "%s, %s", unitOf(RD_PRESSURE).label,
+           STATION_ELEVATION_M > 0 ? "sea level" : "at station");
+  textC(buf, CX, 146, &FreeSans9pt7b, MUTED);
 
   if (isnan(wx.pressTrend3h)) {
     textC("3 h trend after 3 h", CX, 176, &FreeSans9pt7b, MUTED);
   } else {
     float t = wx.pressTrend3h;
     const char* word = t >= 0.5f ? "rising" : (t <= -0.5f ? "falling" : "steady");
-    snprintf(buf, sizeof(buf), "%s %+.1f / 3 h", word, t);
+    fmtWithUnit(val, sizeof(val), RD_TREND, t, true);
+    snprintf(buf, sizeof(buf), "%s %s / 3 h", word, val);
     textC(buf, CX, 176, &FreeSansBold12pt7b, TEXT);
   }
 
@@ -253,7 +269,7 @@ static void drawStation(const UiStatus& st) {
     textC(buf, CX, 270, &FreeSans9pt7b, TEXT);
   }
   if (st.wifiOk) {
-    snprintf(buf, sizeof(buf), "IP %s", st.ip.c_str());
+    snprintf(buf, sizeof(buf), "http://%s", st.ip.c_str());
     textC(buf, CX, 294, &FreeSans9pt7b, MUTED);
   } else {
     textC("No Wi-Fi", CX, 294, &FreeSans9pt7b, WARN);
